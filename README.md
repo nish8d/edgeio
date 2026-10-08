@@ -98,6 +98,9 @@ deploy/server/      Server .env template
 
 ## Running on a real device
 
+The step-by-step guide for setting up a server and adding devices is [`deploy/README.md`](deploy/README.md).
+
+
 `agent/` is a small container that reads the host it runs on and publishes the same `device.health` contract to Kafka over Tailscale.
 - **What it reports:**
   - CPU, temperature, RAM and disk;

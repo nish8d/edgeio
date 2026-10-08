@@ -1,5 +1,7 @@
 # Running the edge agent on a device
 
+> The usual way to install the agent is `setup.sh` on the `devicehealth` branch; see the [deployment guide](../README.md#part-2--add-an-edge-device). This page describes the manual `docker run` setup underneath it.
+
 The agent reads the host it runs on and publishes a `device.health` v1 report every 300 s to Kafka over Tailscale. If Kafka can't be reached, readings are spooled on disk for up to 7 days and sent oldest first when it comes back.
 
 **Requirements on the device:**

@@ -59,6 +59,7 @@ edgeio/
   dashboard/            # React + Vite + TS
   db/migrations/        # Ordered SQL migrations (plain .sql, applied at startup)
   tests/integration/    # Cross-service tests with Testcontainers
+  deploy/README.md      # Deployment guide: server setup + adding edge devices (setup.sh on the devicehealth branch)
   deploy/agent/         # How to run the agent on a device (env example, docker run)
   docker-compose.yml
   Makefile
