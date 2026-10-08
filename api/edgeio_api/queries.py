@@ -23,7 +23,7 @@ _DEVICE_FILTER = "(%(status)s::text IS NULL OR d.status = %(status)s::text)"
 
 _LIST_DEVICES = f"""
 SELECT {_SUMMARY_COLUMNS} FROM devices d WHERE {_DEVICE_FILTER}
-ORDER BY d.hostname LIMIT %(limit)s OFFSET %(offset)s
+ORDER BY d.hostname, d.device_id LIMIT %(limit)s OFFSET %(offset)s
 """
 _COUNT_DEVICES = f"SELECT count(*) AS n FROM devices d WHERE {_DEVICE_FILTER}"
 _GET_DEVICE = f"SELECT {_SUMMARY_COLUMNS}, d.first_seen FROM devices d WHERE d.device_id = %s"
@@ -193,6 +193,6 @@ def top_devices(
     query = sql.SQL(
         "SELECT host(device_id) AS device_id, hostname, {col} AS value FROM devices "
         "WHERE {col} IS NOT NULL AND status <> 'offline' "
-        "ORDER BY {col} DESC, hostname LIMIT %s"
+        "ORDER BY {col} DESC, hostname, device_id LIMIT %s"
     ).format(col=sql.Identifier(column))
     return conn.execute(query, (limit,)).fetchall()

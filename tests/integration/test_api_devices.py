@@ -20,6 +20,13 @@ def test_lists_devices_by_hostname(api: TestClient, fleet: None) -> None:
     assert second["last_seen"] == "2026-10-06T09:00:00Z"
 
 
+def test_devices_sharing_a_hostname_are_ordered_by_ip(api: TestClient, seed) -> None:
+    for n in (9, 3, 12):  # stored out of IP order; hostnames aren't unique across a fleet
+        seed(n, changes={"system.hostname": "edge-box"})
+    body = api.get("/api/v1/devices").json()
+    assert [d["device_id"] for d in body["items"]] == ["100.64.0.3", "100.64.0.9", "100.64.0.12"]
+
+
 def test_filters_by_status(api: TestClient, fleet: None) -> None:
     body = api.get("/api/v1/devices", params={"status": "critical"}).json()
     assert body["total"] == 1
