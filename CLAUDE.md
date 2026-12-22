@@ -19,10 +19,13 @@ Edge agents (Tailscale) ──JSON every 5 min──▶ Kafka (device.health)
                                    REST API ──▶ Dashboard
 ```
 
-**History:** the platform was built against a 50-device simulator. That portfolio version, simulator included, lives in the separate `edgeiosim` repo; this repo is the deployment project and carries real devices only. The **device → Kafka message contract is the most important interface in the repo**: it must stay strict, versioned, and independent of any one producer.
+**History:** the platform was built against a 50-device simulator. The simulator then moved to a separate `edgeiosim` repo, and came back on 2026-12-22 as this branch.
+
+**This is the `simulation` branch.** It is `main` plus the simulator (§6a), the simulated Compose stack and the demo page (`site/`). `main` carries real devices only, and servers are deployed from it. Changes flow one way: fix the platform on `main`, then merge `main` into `simulation`. **Never merge `simulation` into `main`.** The **device → Kafka message contract is the most important interface in the repo**: it must stay strict, versioned, and independent of any one producer.
 
 **Success criteria**
 - `make up` (docker compose) brings up the full stack from a clean checkout; `make up-tailnet` also accepts real agents over Tailscale.
+- `make up-sim` runs the platform with 50 simulated devices, without ever touching a real stack's data.
 - Every device running the agent appears on the dashboard with live status, history charts, and alerts.
 - Invalid messages land in the DLQ, never crash the worker, never reach the DB.
 - Tests pass: unit, integration (Testcontainers), API, dashboard.
@@ -37,6 +40,7 @@ Edge agents (Tailscale) ──JSON every 5 min──▶ Kafka (device.health)
 | Broker | Kafka, single broker, **KRaft** mode (no ZooKeeper) |
 | Storage | PostgreSQL + **TimescaleDB** (hypertable + continuous aggregates + retention) |
 | Device agent | Python in a Docker image on each device, producing directly to Kafka over Tailscale |
+| Simulator | Python, one process, 50 asyncio virtual devices; its own Compose project `edgeio-sim` |
 | Stream worker | Python, plain `confluent-kafka` consumer, Pydantic validation, `psycopg` (v3) |
 | API | FastAPI, read-only |
 | Dashboard | React + Vite + TypeScript, TanStack Query, Recharts |
@@ -54,6 +58,8 @@ edgeio/
     edgeio_contracts/   #   Pydantic models used by agent, worker, api
     fixtures/valid/     #   example payloads (invalid cases are generated in tests)
   agent/                # Health agent for real edge devices (Docker image) → Kafka over Tailscale
+  simulator/            # Virtual device fleet → Kafka (this branch only)
+  site/                 # Demo page (plain HTML/CSS/JS, no build), published to GitHub Pages (this branch only)
   worker/               # Kafka consumer: validate → transform → store → alert
   api/                  # FastAPI read API over TimescaleDB
   dashboard/            # React + Vite + TS
@@ -62,6 +68,7 @@ edgeio/
   deploy/README.md      # Deployment guide: server setup + adding edge devices (setup.sh on the devicehealth branch)
   deploy/agent/         # How to run the agent on a device (env example, docker run)
   docker-compose.yml
+  docker-compose.sim.yml  # The simulated stack, on top of docker-compose.yml (this branch only)
   Makefile
   CLAUDE.md
 ```
@@ -133,6 +140,29 @@ Wire format = the JSON below, plus `schema_version`. Keys are snake_case. Timest
 Real agents reach Kafka through an opt-in third listener, `TAILNET`, on `<server tailscale ip>:9094` (`docker-compose.tailscale.yml`, `make up-tailnet`). The `EXTERNAL` listener advertises `localhost:9092`, so only clients on the server itself can use it.
 
 **Server deployment.** Published ports bind to `HOST_BIND` (Kafka 9092, Timescale, API; default `0.0.0.0`) and `DASHBOARD_BIND` (dashboard). The DB password comes from `POSTGRES_PASSWORD` (default `edgeio` for development). On a server, put these in a `.env` next to `docker-compose.yml` (template: `deploy/server/server.env.example`): `HOST_BIND=127.0.0.1`, `DASHBOARD_BIND` = the server's Tailscale IP, a random hex `POSTGRES_PASSWORD`, so only the dashboard and Kafka's TAILNET listener are reachable, and only over Tailscale. Ship runtime files only (no docs, tests or CLAUDE.md). Topics are created explicitly by an init container (auto-create disabled). The Kafka log lives on the `kafka-data` volume, so recreating the container keeps topics and unconsumed readings; every long-running service is `restart: unless-stopped`. Consumer group: `edgeio-worker`. Producer: `acks=all`, idempotence enabled.
+
+## 6a. Simulator (`simulator/`)
+
+Stands in for the health agent that would run on each device. Publishes **directly to Kafka** (no intermediate files).
+
+- **Fleet generation:** deterministic from `SIM_SEED`. Each device gets: Tailscale IP in `100.64.0.0/10`, hostname `edge-001`…`edge-050`, OS (mostly `Ubuntu 24.04`, some `Ubuntu 22.04`), RAM size (4/8/16/32 GB), disk size, interface (`eth0`/`wlan0`), baseline load profile.
+- **Stateful per device** (not independent random draws per tick):
+  - `uptime_seconds` increases monotonically; resets on simulated reboot.
+  - `rx_bytes`/`tx_bytes` are monotonic counters; reset only on reboot.
+  - Disk usage drifts slowly upward; occasional cleanup drops it.
+  - CPU follows a diurnal curve + noise; `load_1m` and temperature correlate with CPU.
+  - RAM noisy around a baseline; `ram_usage_percent` is computed from used/total (keep fields self-consistent).
+- **Fault scenarios** — small per-tick probability to start, last several ticks, then recover:
+  `overheat`, `disk_fill`, `memory_leak`, `packet_loss`, `service_crash` (a service → `failed`/`stopped`), `container_crash`, `offline` (device stops publishing), `reboot`.
+- **Malformed messages:** with probability `SIM_MALFORMED_RATE` (default `0.005`, `0` disables) emit an invalid payload to exercise the DLQ path.
+- **Scheduling:** each device publishes every `SIM_INTERVAL_SECONDS` (default `300`) with a random initial jitter so the fleet doesn't publish in lockstep.
+- Config via env: `KAFKA_BOOTSTRAP` (default `localhost:19092`, the simulated stack), `SIM_DEVICE_COUNT` (50), `SIM_DEVICE_OFFSET` (0, for sharding replicas), `SIM_SEED`, `SIM_INTERVAL_SECONDS`, `SIM_MALFORMED_RATE`, `SIM_FAULT_RATE`.
+- Device model logic must be **pure and testable** (state + rng in → new state + payload out); the asyncio/Kafka layer is a thin shell around it.
+
+**Keeping simulated data out of a real database.** Don't weaken any of these:
+- The stack runs as project `edgeio-sim`, with its own volumes, images and ports. The Makefile passes `-p edgeio-sim`, because `COMPOSE_PROJECT_NAME` would override the name in the file.
+- `--env-file /dev/null` keeps a deployment's `.env` out of it.
+- Its Kafka advertises `localhost:19092`. With the base file's `9092`, clients would be sent on to the real broker.
 
 ## 6b. Edge agent (`agent/`)
 
@@ -226,7 +256,12 @@ In Compose, nginx serves the built dashboard on `DASHBOARD_PORT` (default 5173) 
 make up          # docker compose up -d --build (full stack)
 make down        # stop stack
 make logs s=worker   # tail a service's logs
-make test        # Python unit tests + dashboard Vitest
+make up-sim      # the simulated stack (project edgeio-sim)
+make down-sim    # stop it, keeping its data
+make logs-sim s=worker  # tail one of its services
+make sim-config  # print its merged Compose configuration as JSON
+make test        # Python unit tests + dashboard Vitest + demo page tests
+make test-site   # demo page tests + check that its rules match the worker's
 make test-int    # integration tests incl. API (Testcontainers; needs Docker)
 make lint        # ruff + mypy + eslint/prettier/tsc
 make fmt         # ruff format + prettier
@@ -240,7 +275,7 @@ make agent-image # build the edge agent image (edgeio/agent:dev)
 make dev-dashboard  # Vite dev server on :5173
 ```
 
-Ports: dashboard `5173` (`DASHBOARD_PORT`), API `8000`, Kafka `9092` (host) / `kafka:29092` (in-network), Timescale `5433` on the host (override with `TIMESCALE_PORT`; 5432 is often taken by a local Postgres) / `timescaledb:5432` in-network.
+Ports: dashboard `5173` (`DASHBOARD_PORT`), API `8000`, Kafka `9092` (host) / `kafka:29092` (in-network), Timescale `5433` on the host (override with `TIMESCALE_PORT`; 5432 is often taken by a local Postgres) / `timescaledb:5432` in-network. The simulated stack uses `5174`, `8001`, `19092` and `5434`, on `127.0.0.1` only.
 
 ## 13. Testing
 
@@ -249,6 +284,8 @@ Ports: dashboard `5173` (`DASHBOARD_PORT`), API `8000`, Kafka `9092` (host) / `k
 - **Integration (`tests/integration/`, Testcontainers):** produce valid + invalid messages → assert rows in `health_readings`, `devices`, `alerts`; assert DLQ receives invalid ones; assert redelivery doesn't duplicate rows.
 - **API:** FastAPI `TestClient` against a migrated, seeded Timescale container.
 - **Dashboard:** Vitest + Testing Library for components.
+- **Simulated stack:** `tests/integration/test_sim_stack.py` guards its separation from a real stack.
+- **Demo page:** `site/js/sim.js` re-implements the alert rules. After changing `rules.py`, the contract's validation or `malformed.py`, regenerate `site/tests/cases.json` (command in `make_cases.py`) and update `sim.js` until `make test-site` passes.
 - Don't mock the database in worker/API tests — use the Timescale container.
 
 ## 14. Conventions
@@ -262,4 +299,4 @@ Ports: dashboard `5173` (`DASHBOARD_PORT`), API `8000`, Kafka `9092` (host) / `k
 
 ## 15. Build status
 
-Design approved 2026-10-06. Plan 1 (pipeline), Plan 2 (REST API + dashboard) and Plan 3 (edge agent for real devices) implemented — see `docs/superpowers/plans/`. On 2026-10-07 the simulator was removed (kept in `edgeiosim`); only real devices report here. The server deployment (no simulator, ports bound per `deploy/server/server.env.example`) is described in §5.
+Design approved 2026-10-06. Plan 1 (pipeline), Plan 2 (REST API + dashboard) and Plan 3 (edge agent for real devices) implemented — see `docs/superpowers/plans/`. On 2026-10-07 the simulator was removed from `main`; on 2026-12-22 it returned on the `simulation` branch, with the demo page. The server deployment (no simulator, ports bound per `deploy/server/server.env.example`) is described in §5.

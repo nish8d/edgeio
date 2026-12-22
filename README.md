@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/nish8d/edgeio/actions/workflows/ci.yml/badge.svg)](https://github.com/nish8d/edgeio/actions/workflows/ci.yml)
 
+> **This is the `simulation` branch:** the edgeio platform with 50 simulated devices. The project for real edge devices is on [`main`](https://github.com/nish8d/edgeio).
+>
+> **[Try the interactive demo](https://nish8d.github.io/edgeio/)**, or [run the simulated fleet](#quick-start) on your computer.
+
 A health monitoring platform for a fleet of real edge devices. Each device runs a small agent container that reports telemetry every five minutes to Kafka over Tailscale. A stream worker validates and stores the readings in TimescaleDB and raises alerts. A REST API and a React dashboard show live status, history and alerts.
 
 ```
@@ -17,7 +21,7 @@ Edge agents ──Tailscale, every 5 min──▶ Kafka (device.health)
                                    REST API ──▶ Dashboard
 ```
 
-The device → Kafka message contract is the most important interface in the repo. It's strict and versioned, and nothing downstream depends on how a device produces it. The original portfolio version, built against a 50-device simulator, lives in [edgeiosim](https://github.com/nish8d/edgeiosim).
+The device → Kafka message contract is the most important interface in the repo. It's strict and versioned, and nothing downstream depends on how a device produces it. On this branch a simulator produces it too, through the same contract as the real agent.
 
 ## Features
 
@@ -40,10 +44,25 @@ The device → Kafka message contract is the most important interface in the rep
 Requirements: Docker with Compose v2.
 
 ```bash
-git clone https://github.com/nish8d/edgeio.git
+git clone -b simulation https://github.com/nish8d/edgeio.git
 cd edgeio
-make up
+make up-sim
 ```
+
+This starts the platform with 50 simulated devices. All of them have reported within five minutes. Stop it with `make down-sim`; the data is kept.
+
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:5174 |
+| API + OpenAPI docs | http://localhost:8001/docs |
+| Kafka (host) | `localhost:19092` |
+| TimescaleDB (host) | `localhost:5434` (user/db `edgeio`) |
+
+The simulated stack has its own containers, database and ports, so it can run next to a real one and never shares data with it.
+
+### Without simulated devices
+
+`make up` starts the same platform for real devices:
 
 | Service | URL |
 |---|---|
@@ -67,7 +86,10 @@ npm --prefix dashboard ci        # dashboard dependencies
 
 | Command | What it does |
 |---|---|
-| `make test` | Python unit tests + dashboard Vitest |
+| `make up-sim` / `make down-sim` | Start / stop the simulated stack |
+| `make logs-sim s=worker` | Tail one of its services' logs |
+| `make test` | Python unit tests, dashboard Vitest, demo page tests |
+| `make test-site` | Demo page tests, and a check that its alert rules match the worker's |
 | `make test-int` | Integration tests against real Kafka and TimescaleDB (Testcontainers) |
 | `make lint` | ruff, mypy `--strict`, eslint, prettier, tsc |
 | `make fmt` | Format Python and TypeScript |
@@ -86,6 +108,8 @@ The dev servers bind the same ports as the Compose stack. To run them alongside 
 ```
 contracts/          Wire format: Pydantic models, JSON Schema, example payloads
 agent/              Health agent for real edge devices → Kafka over Tailscale
+simulator/          50 simulated devices → Kafka (this branch only)
+site/               Demo page, published to GitHub Pages (this branch only)
 worker/             Kafka consumer: validate → transform → store → alert; DB migrator
 api/                FastAPI read API over TimescaleDB
 dashboard/          React + Vite + TypeScript dashboard (served by nginx in Compose)
@@ -155,12 +179,13 @@ All endpoints are under `/api/v1`:
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and on pull requests. It has four jobs:
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and `simulation`, and on pull requests. It has five jobs:
 
 - **Python:** lint, mypy, unit tests, and a check that the generated schema and OpenAPI files are up to date.
 - **Integration:** the integration tests, run with Testcontainers.
 - **Dashboard:** lint, tests and the production build.
-- **Docker:** builds every image in the Compose stack, plus the agent image.
+- **Demo page:** its tests, and a check that its alert rules match the worker's.
+- **Docker:** builds every image in both Compose stacks, plus the agent image.
 
 ## Tech stack
 
