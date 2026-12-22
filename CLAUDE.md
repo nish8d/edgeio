@@ -161,8 +161,9 @@ Stands in for the health agent that would run on each device. Publishes **direct
 
 **Keeping simulated data out of a real database.** Don't weaken any of these:
 - The stack runs as project `edgeio-sim`, with its own volumes, images and ports. The Makefile passes `-p edgeio-sim`, because `COMPOSE_PROJECT_NAME` would override the name in the file.
-- `--env-file /dev/null` keeps a deployment's `.env` out of it.
+- `--env-file /dev/null` and `env -u POSTGRES_PASSWORD` keep a deployment's settings and password out of it.
 - Its Kafka advertises `localhost:19092`. With the base file's `9092`, clients would be sent on to the real broker.
+- When running a worker by hand, set `KAFKA_BOOTSTRAP` and `DATABASE_URL` together. With only the first, it would write simulated readings to the default database, the real one.
 
 ## 6b. Edge agent (`agent/`)
 
@@ -254,11 +255,13 @@ In Compose, nginx serves the built dashboard on `DASHBOARD_PORT` (default 5173) 
 
 ```
 make up          # docker compose up -d --build (full stack)
-make down        # stop stack
+make down        # stop the real stack; logs, psql, topics and dev-api also use the real one
 make logs s=worker   # tail a service's logs
 make up-sim      # the simulated stack (project edgeio-sim)
 make down-sim    # stop it, keeping its data
 make logs-sim s=worker  # tail one of its services
+make psql-sim    # psql shell into its database
+make topics-sim  # its topics / consumer lag
 make sim-config  # print its merged Compose configuration as JSON
 make test        # Python unit tests + dashboard Vitest + demo page tests
 make test-site   # demo page tests + check that its rules match the worker's

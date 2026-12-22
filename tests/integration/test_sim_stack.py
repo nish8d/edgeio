@@ -19,6 +19,7 @@ def run(*command: str) -> dict[str, Any]:
         "DASHBOARD_BIND": "0.0.0.0",
         "DASHBOARD_PORT": "5173",
         "TIMESCALE_PORT": "5433",
+        "POSTGRES_PASSWORD": "real-secret",
     }
     done = subprocess.run(
         command, cwd=ROOT, env=os.environ | hostile, capture_output=True, text=True
@@ -66,3 +67,15 @@ def test_kafka_does_not_send_clients_to_the_real_broker(sim: dict[str, Any]) -> 
 def test_the_real_stack_has_no_simulator() -> None:
     real = run("docker", "compose", "-f", "docker-compose.yml", "config", "--format", "json")
     assert "simulator" not in real["services"]
+
+
+def test_does_not_pick_up_a_real_database_password(sim: dict[str, Any]) -> None:
+    assert "real-secret" not in json.dumps(sim)
+
+
+@pytest.mark.parametrize("target", ["up", "down", "logs", "psql", "topics"])
+def test_every_stack_command_has_a_simulated_version(target: str) -> None:
+    done = subprocess.run(["make", "-n", f"{target}-sim"], cwd=ROOT, capture_output=True, text=True)
+    commands = done.stdout.splitlines()
+    assert done.returncode == 0 and commands, done.stderr
+    assert all("-p edgeio-sim " in command for command in commands), commands

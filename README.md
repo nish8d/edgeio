@@ -41,7 +41,7 @@ The device → Kafka message contract is the most important interface in the rep
 
 ## Quick start
 
-Requirements: Docker with Compose v2.
+Requirements: Docker with Compose 2.24.4 or newer, and `make`.
 
 ```bash
 git clone -b simulation https://github.com/nish8d/edgeio.git
@@ -88,18 +88,21 @@ npm --prefix dashboard ci        # dashboard dependencies
 |---|---|
 | `make up-sim` / `make down-sim` | Start / stop the simulated stack |
 | `make logs-sim s=worker` | Tail one of its services' logs |
+| `make psql-sim` / `make topics-sim` | Its database shell / its topics and consumer lag |
 | `make test` | Python unit tests, dashboard Vitest, demo page tests |
 | `make test-site` | Demo page tests, and a check that its alert rules match the worker's |
 | `make test-int` | Integration tests against real Kafka and TimescaleDB (Testcontainers) |
 | `make lint` | ruff, mypy `--strict`, eslint, prettier, tsc |
 | `make fmt` | Format Python and TypeScript |
-| `make dev-api` | API on :8000 with the local Python env |
+| `make dev-api` | API on :8000 with the local Python env, reading the **real** stack's database |
 | `make dev-dashboard` | Vite dev server on :5173, proxying `/api` to :8000 |
-| `make logs s=worker` | Tail one service's logs |
-| `make psql` | psql shell into TimescaleDB |
-| `make topics` | Describe topics and consumer-group lag |
+| `make logs s=worker` | Tail one of the **real** stack's services |
+| `make psql` | psql shell into the **real** stack's TimescaleDB |
+| `make topics` | The **real** stack's topics and consumer-group lag |
 | `make schema` | Regenerate `contracts/health.schema.json` from the Pydantic model |
 | `make openapi` | Regenerate `dashboard/openapi.json` and the TypeScript API types |
+
+To point the API at the simulated database, run `DATABASE_URL=postgresql://edgeio:edgeio@localhost:5434/edgeio make dev-api`.
 
 The dev servers bind the same ports as the Compose stack. To run them alongside it, stop the Compose `dashboard` and `api` services first, or set `DASHBOARD_PORT`.
 

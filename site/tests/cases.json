@@ -795,5 +795,10 @@
         }
       ]
     }
-  ]
+  ],
+  "timing": {
+    "offline_after": 900,
+    "report_every": 300.0,
+    "sweep_every": 60.0
+  }
 }

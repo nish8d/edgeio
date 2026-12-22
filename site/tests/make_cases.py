@@ -10,7 +10,9 @@ from typing import Any
 
 from edgeio_contracts.samples import sample_report
 from edgeio_contracts.validation import ContractError, validate_report
+from edgeio_simulator.config import SimulatorSettings
 from edgeio_simulator.malformed import MALFORMATIONS, malform
+from edgeio_worker.config import WorkerSettings
 from edgeio_worker.rules import (
     OFFLINE_RULE,
     THRESHOLD_RULES,
@@ -119,6 +121,11 @@ def main() -> None:
             ),
         ],
         "bad": bad_messages(),
+        "timing": {
+            "report_every": SimulatorSettings.model_fields["sim_interval_seconds"].default,
+            "offline_after": WorkerSettings.model_fields["offline_after_seconds"].default,
+            "sweep_every": WorkerSettings.model_fields["sweep_interval_seconds"].default,
+        },
     }
     print(json.dumps(cases, indent=2, sort_keys=True))
 

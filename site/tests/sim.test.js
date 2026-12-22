@@ -18,6 +18,7 @@ for (const { name, open: opened, steps } of cases.sequences) {
 }
 
 test('rejection reasons match the validator', () => assert.deepStrictEqual(BAD_MESSAGES, cases.bad));
+test('timing matches the platform defaults', () => assert.deepStrictEqual(sim_.TIMING, cases.timing));
 
 // ---- the pipeline ----
 const { createSim, createStory, caption } = sim_;

@@ -57,9 +57,11 @@
   }
 
   // ---- the pipeline ----
-  const REPORT_EVERY = 300;
-  const OFFLINE_AFTER = 900;
-  const SWEEP_EVERY = 60;
+  // Seconds. cases.json holds these to the platform's defaults.
+  const TIMING = { report_every: 300, offline_after: 900, sweep_every: 60 };
+  const REPORT_EVERY = TIMING.report_every;
+  const OFFLINE_AFTER = TIMING.offline_after;
+  const SWEEP_EVERY = TIMING.sweep_every;
   const HOP = 60;                         // time a message spends on each stretch of the scene
   const HOT = [91, 94, 88, 72];           // temperatures an overheating device reports, then it is normal again
   const SERVICE_REPORTS = 3;
@@ -247,7 +249,7 @@
     return `${d.host} is healthy. Break it with one of the buttons.`;
   }
 
-  const api = { BAD_MESSAGES, evaluate, applyActions, deviceStatus, createSim, createStory, caption };
+  const api = { TIMING, BAD_MESSAGES, evaluate, applyActions, deviceStatus, createSim, createStory, caption };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Edgeio = api;
 })(this);

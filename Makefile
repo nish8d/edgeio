@@ -1,4 +1,4 @@
-.PHONY: up-sim down-sim logs-sim sim-config test-site up up-tailnet agent-image down logs test test-int lint fmt psql topics schema openapi dev-api dev-dashboard
+.PHONY: up-sim down-sim logs-sim psql-sim topics-sim sim-config test-site up up-tailnet agent-image down logs test test-int lint fmt psql topics schema openapi dev-api dev-dashboard
 
 up:
 	docker compose up -d --build
@@ -13,8 +13,8 @@ down:
 	docker compose down
 
 # The simulated stack. -p keeps it apart from the real one even if COMPOSE_PROJECT_NAME is set, and
-# --env-file /dev/null keeps a deployment's .env out of it.
-SIM = docker compose --env-file /dev/null -p edgeio-sim -f docker-compose.yml -f docker-compose.sim.yml
+# env -u and --env-file /dev/null keep a deployment's password and .env out of it.
+SIM = env -u POSTGRES_PASSWORD docker compose --env-file /dev/null -p edgeio-sim -f docker-compose.yml -f docker-compose.sim.yml
 
 up-sim:
 	$(SIM) up -d --build
@@ -24,6 +24,13 @@ down-sim:
 
 logs-sim:
 	$(SIM) logs -f $(s)
+
+psql-sim:
+	$(SIM) exec timescaledb psql -U edgeio -d edgeio
+
+topics-sim:
+	$(SIM) exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --describe
+	$(SIM) exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:29092 --describe --group edgeio-worker
 
 sim-config:
 	@$(SIM) config --format json
