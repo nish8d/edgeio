@@ -1,0 +1,48 @@
+# The platform with 50 simulated devices, apart from a real stack on the same machine: its own project,
+# volumes, images and ports. Use `make up-sim`; the Makefile adds the flags that keep the two separate.
+name: edgeio-sim
+
+services:
+  kafka:
+    ports: !override
+      - "127.0.0.1:19092:9092"
+    environment:
+      # Kafka tells clients which address to use next. Left at 9092, it would send them to the real broker.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:19092
+
+  timescaledb:
+    ports: !override
+      - "127.0.0.1:5434:5432"
+
+  migrate:
+    image: edgeio-sim/worker:dev
+
+  worker:
+    image: edgeio-sim/worker:dev
+
+  simulator:
+    image: edgeio-sim/simulator:dev
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      args:
+        PACKAGE: edgeio-simulator
+    command: ["python", "-m", "edgeio_simulator"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      SIM_DEVICE_COUNT: "50"
+      SIM_INTERVAL_SECONDS: "300"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    image: edgeio-sim/api:dev
+    ports: !override
+      - "127.0.0.1:8001:8000"
+
+  dashboard:
+    image: edgeio-sim/dashboard:dev
+    ports: !override
+      - "127.0.0.1:5174:80"

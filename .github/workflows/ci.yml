@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, deploy/server]
+    branches: [main, deploy/server, simulation]
   pull_request:
 
 concurrency:
@@ -28,7 +28,7 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
       - name: Mypy
-        run: uv run mypy contracts/edgeio_contracts worker/edgeio_worker api/edgeio_api agent/edgeio_agent
+        run: uv run mypy contracts/edgeio_contracts worker/edgeio_worker api/edgeio_api agent/edgeio_agent simulator/edgeio_simulator
       - name: Unit tests
         run: uv run pytest
       - name: Generated files are up to date
@@ -75,6 +75,22 @@ jobs:
       - name: Build
         run: npm run build
 
+  site:
+    name: Demo page (tests, matches the worker's rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        run: uv sync --locked
+      - name: Tests
+        run: make test-site
+
   images:
     name: Docker images build
     runs-on: ubuntu-latest
@@ -84,5 +100,7 @@ jobs:
         run: docker compose config --quiet
       - name: Build images
         run: docker compose build
+      - name: Build simulated stack images
+        run: docker compose -f docker-compose.yml -f docker-compose.sim.yml build
       - name: Build agent image
         run: docker build -f docker/agent.Dockerfile -t edgeio/agent:ci .

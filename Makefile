@@ -1,4 +1,4 @@
-.PHONY: up up-tailnet agent-image down logs test test-int lint fmt psql topics schema openapi dev-api dev-dashboard
+.PHONY: up-sim down-sim logs-sim sim-config test-site up up-tailnet agent-image down logs test test-int lint fmt psql topics schema openapi dev-api dev-dashboard
 
 up:
 	docker compose up -d --build
@@ -12,12 +12,32 @@ agent-image:
 down:
 	docker compose down
 
+# The simulated stack. -p keeps it apart from the real one even if COMPOSE_PROJECT_NAME is set, and
+# --env-file /dev/null keeps a deployment's .env out of it.
+SIM = docker compose --env-file /dev/null -p edgeio-sim -f docker-compose.yml -f docker-compose.sim.yml
+
+up-sim:
+	$(SIM) up -d --build
+
+down-sim:
+	$(SIM) down
+
+logs-sim:
+	$(SIM) logs -f $(s)
+
+sim-config:
+	@$(SIM) config --format json
+
 logs:
 	docker compose logs -f $(s)
 
-test:
+test: test-site
 	uv run pytest
 	npm --prefix dashboard test
+
+test-site:
+	node --test site/tests/*.test.js
+	uv run python site/tests/make_cases.py | diff -u site/tests/cases.json -
 
 test-int:
 	uv run pytest tests/integration
@@ -25,7 +45,7 @@ test-int:
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy contracts/edgeio_contracts worker/edgeio_worker api/edgeio_api agent/edgeio_agent
+	uv run mypy contracts/edgeio_contracts worker/edgeio_worker api/edgeio_api agent/edgeio_agent simulator/edgeio_simulator
 	npm --prefix dashboard run lint
 
 fmt:
