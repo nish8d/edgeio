@@ -19,7 +19,7 @@ Edge agents (Tailscale) ──JSON every 5 min──▶ Kafka (device.health)
                                    REST API ──▶ Dashboard
 ```
 
-**History:** the platform was built against a 50-device simulator. That portfolio version, simulator included, lives in the separate `edgeiosim` repo; this repo is the deployment project and carries real devices only. The **device → Kafka message contract is the most important interface in the repo**: it must stay strict, versioned, and independent of any one producer.
+**History:** the platform was built against a 50-device simulator. The simulator and the demo page live on the `simulation` branch; `main` is the deployment project and carries real devices only. Changes flow one way: `main` is merged into `simulation`, never the reverse. The **device → Kafka message contract is the most important interface in the repo**: it must stay strict, versioned, and independent of any one producer.
 
 **Success criteria**
 - `make up` (docker compose) brings up the full stack from a clean checkout; `make up-tailnet` also accepts real agents over Tailscale.
@@ -262,4 +262,4 @@ Ports: dashboard `5173` (`DASHBOARD_PORT`), API `8000`, Kafka `9092` (host) / `k
 
 ## 15. Build status
 
-Design approved 2026-10-06. Plan 1 (pipeline), Plan 2 (REST API + dashboard) and Plan 3 (edge agent for real devices) implemented — see `docs/superpowers/plans/`. On 2026-10-07 the simulator was removed (kept in `edgeiosim`); only real devices report here. The server deployment (no simulator, ports bound per `deploy/server/server.env.example`) is described in §5.
+Design approved 2026-10-06. Plan 1 (pipeline), Plan 2 (REST API + dashboard) and Plan 3 (edge agent for real devices) implemented — see `docs/superpowers/plans/`. On 2026-10-07 the simulator was removed (it lives on the `simulation` branch); only real devices report here. The server deployment (no simulator, ports bound per `deploy/server/server.env.example`) is described in §5.
