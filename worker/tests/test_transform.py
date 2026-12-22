@@ -32,7 +32,10 @@ def test_no_previous_reading_gives_no_rates() -> None:
 def test_rates_are_bits_per_second() -> None:
     report = sample_report()
     previous = PreviousCounters(
-        ts=report.timestamp - timedelta(seconds=300), rx_bytes=RX - 3_000_000, tx_bytes=TX - 300_000
+        ts=report.timestamp - timedelta(seconds=300),
+        interface="eth0",
+        rx_bytes=RX - 3_000_000,
+        tx_bytes=TX - 300_000,
     )
     row = to_row(report, previous)
     assert row.rx_rate_bps == 80_000.0
@@ -42,7 +45,10 @@ def test_rates_are_bits_per_second() -> None:
 def test_counter_reset_after_reboot_gives_no_rates() -> None:
     report = sample_report()
     previous = PreviousCounters(
-        ts=report.timestamp - timedelta(seconds=300), rx_bytes=RX + 1, tx_bytes=TX - 1
+        ts=report.timestamp - timedelta(seconds=300),
+        interface="eth0",
+        rx_bytes=RX + 1,
+        tx_bytes=TX - 1,
     )
     row = to_row(report, previous)
     assert row.rx_rate_bps is None and row.tx_rate_bps is None
@@ -50,6 +56,8 @@ def test_counter_reset_after_reboot_gives_no_rates() -> None:
 
 def test_non_increasing_timestamp_gives_no_rates() -> None:
     report = sample_report()
-    previous = PreviousCounters(ts=report.timestamp, rx_bytes=RX - 10, tx_bytes=TX - 10)
+    previous = PreviousCounters(
+        ts=report.timestamp, interface="eth0", rx_bytes=RX - 10, tx_bytes=TX - 10
+    )
     row = to_row(report, previous)
     assert row.rx_rate_bps is None and row.tx_rate_bps is None

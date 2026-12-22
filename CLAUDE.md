@@ -146,7 +146,7 @@ Runs on each real device and publishes the v1 contract. It's a Docker image (`do
   - Interface: the default-route interface from `/proc/net/route`.
   - Packet loss: the **minimum** loss across `AGENT_PING_TARGETS` (internet reachability, not the Tailscale link).
 - **Services:**
-  - Host units (`AGENT_HOST_SERVICES`) are `running` if their cgroup v2 `cgroup.procs` lists a process, otherwise `stopped`.
+  - Host units (`AGENT_HOST_SERVICES`) are `running` if their cgroup v2 `cgroup.procs` lists a process, otherwise `stopped`; `unknown` without cgroup v2.
   - Every container comes from the Docker API: running → running; exit 0, created or paused → stopped; non-zero exit, restarting or dead → failed.
   - `AGENT_SERVICE_RENAMES` maps container names to contract keys (e.g. the streamer → `edge_streamer`).
   - If the Docker API is unreachable, `docker` is `unknown`.
@@ -158,12 +158,12 @@ Runs on each real device and publishes the v1 contract. It's a Docker image (`do
 Pipeline per poll batch:
 
 1. **Validate** — decode JSON → Pydantic model. Failure → produce to DLQ with error details, continue.
-2. **Transform** — normalize timestamp to UTC; flatten into a row; derive `disk_free_percent`, `rx_rate_bps`/`tx_rate_bps` (bits/s) from the previous counters stored on the `devices` row (read with `SELECT … FOR UPDATE`; no in-memory cache; counter decrease = reboot → rate null). Readings older than `last_seen` are stored as history but don't update device state or alerts.
+2. **Transform** — normalize timestamp to UTC; flatten into a row; derive `disk_free_percent`, `rx_rate_bps`/`tx_rate_bps` (bits/s) from the previous counters stored on the `devices` row (read with `SELECT … FOR UPDATE`; no in-memory cache; counter decrease = reboot, or a different interface → rate null). Readings older than `last_seen` are stored as history but don't update device state or alerts.
 3. **Store** — single transaction: insert into `health_readings` (`ON CONFLICT (device_id, ts) DO NOTHING`), upsert `devices` (`last_seen`, latest metrics, status), upsert `service_status`.
 4. **Alert** — evaluate rules (§9) against the reading; open/update/resolve rows in `alerts` in the same transaction.
 5. **Commit offsets** only after the DB transaction commits. → at-least-once; duplicates are harmless due to idempotent inserts.
 
-Plus a periodic **offline sweeper** (every 60 s) that opens `offline` alerts / sets status for devices with `last_seen` older than 15 min, and resolves them when readings resume.
+Plus a periodic **offline sweeper** (every 60 s) that opens `offline` alerts / sets status for devices with `last_seen` older than 15 min, and resolves them when readings resume. Offline alerts open and resolve at wall-clock time, not reading time, because the first reading back may be an old spooled one.
 
 Error handling: DB unavailable → don't commit offsets, back off and retry (never drop data). Poison messages never block the partition — they go to the DLQ. Graceful shutdown on SIGTERM (finish batch, commit, close).
 
@@ -171,7 +171,7 @@ Error handling: DB unavailable → don't commit offsets, back off and retry (nev
 
 Plain ordered SQL files (`0001_init.sql`, …), applied idempotently at startup by a small migrate step, each in its own transaction. A file whose first line is `-- migrate: no-transaction` runs statement by statement outside a transaction (needed for `refresh_continuous_aggregate`). Never edit an applied migration; add a new one. Recreating a continuous aggregate must be followed by a backfill refresh (see `0004`), or history outside the policy window disappears.
 
-- `devices` — `device_id` (PK, `inet`), `hostname`, `os`, `first_seen`, `last_seen`, `status` (`healthy|warning|critical|offline`), latest key metrics, `last_rx_bytes`/`last_tx_bytes` (previous counters for rate derivation).
+- `devices` — `device_id` (PK, `inet`), `hostname`, `os`, `first_seen`, `last_seen`, `status` (`healthy|warning|critical|offline`), latest key metrics, `last_net_interface`/`last_rx_bytes`/`last_tx_bytes` (previous counters, and the interface they belong to, for rate derivation).
 - `health_readings` — **hypertable** on `ts`; unique `(device_id, ts)`; flattened columns for all numeric metrics + derived fields; `raw JSONB` with the full original payload.
 - `service_status` — latest state per `(device_id, service)` with `changed_at`.
 - `alerts` — `id`, `device_id`, `rule`, `severity` (`warning|critical`), `opened_at`, `resolved_at` (null = open), `last_value`, `message`. Partial unique index guarantees **at most one open alert per (device_id, rule)**.

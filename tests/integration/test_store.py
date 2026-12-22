@@ -84,3 +84,15 @@ def test_service_failure_opens_alert_and_tracks_change_time(conn, report_at) -> 
     assert row == ("failed", failed.timestamp)
     unchanged = scalar(conn, "SELECT changed_at FROM service_status WHERE service = 'docker'")
     assert unchanged < failed.timestamp
+
+
+def test_switching_interface_gives_no_rates(conn, report_at) -> None:
+    # Each interface has its own counters, so the difference between two of them is meaningless.
+    wlan = {"network.interface": "wlan0", "network.rx_bytes": 1_000, "network.tx_bytes": 1_000}
+    process_report(conn, report_at(0, wlan))
+    process_report(conn, report_at(5))
+    process_report(conn, report_at(10))
+    rates = conn.execute(
+        "SELECT net_interface, rx_rate_bps, tx_rate_bps FROM health_readings ORDER BY ts"
+    ).fetchall()
+    assert rates == [("wlan0", None, None), ("eth0", None, None), ("eth0", 0.0, 0.0)]

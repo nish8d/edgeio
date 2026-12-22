@@ -10,6 +10,7 @@ from edgeio_contracts.models import HealthReport
 @dataclass(frozen=True)
 class PreviousCounters:
     ts: datetime
+    interface: str | None  # None: not known, so the counters can't be compared
     rx_bytes: int
     tx_bytes: int
 
@@ -78,8 +79,9 @@ def to_row(report: HealthReport, previous: PreviousCounters | None) -> ReadingRo
 def _rates(
     report: HealthReport, previous: PreviousCounters | None
 ) -> tuple[float | None, float | None]:
-    """Bits per second since the previous reading; None after a counter reset or reorder."""
-    if previous is None:
+    """Bits per second since the previous reading; None after a counter reset, reorder or
+    interface change (every interface has its own counters)."""
+    if previous is None or previous.interface != report.network.interface:
         return None, None
     elapsed = (report.timestamp - previous.ts).total_seconds()
     rx, tx = report.network.rx_bytes, report.network.tx_bytes

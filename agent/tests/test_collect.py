@@ -22,6 +22,7 @@ def settings(tmp_path: Path, **overrides: Any) -> AgentSettings:
     unit = tmp_path / "cgroup/system.slice/docker.service"
     unit.mkdir(parents=True)
     (unit / "cgroup.procs").write_text("1\n")
+    (tmp_path / "cgroup/cgroup.controllers").write_text("cpu memory\n")
     values: dict[str, Any] = {
         "agent_device_id": "100.70.1.2",
         "agent_host_root": "/",

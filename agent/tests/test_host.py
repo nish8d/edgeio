@@ -74,6 +74,7 @@ def test_read_hostname_strips_newline(tmp_path: Path) -> None:
 
 
 def test_host_service_state_from_cgroup(tmp_path: Path) -> None:
+    (tmp_path / "cgroup.controllers").write_text("cpu memory\n")
     running = tmp_path / "system.slice/docker.service"
     running.mkdir(parents=True)
     (running / "cgroup.procs").write_text("1234\n")
@@ -87,6 +88,11 @@ def test_host_service_state_from_cgroup(tmp_path: Path) -> None:
 
 def test_host_service_state_unknown_without_cgroup_mount(tmp_path: Path) -> None:
     assert host_service_state(tmp_path / "missing", "docker") == "unknown"
+
+
+def test_host_service_state_unknown_on_cgroup_v1(tmp_path: Path) -> None:
+    (tmp_path / "memory").mkdir()  # v1: one directory per controller, no cgroup.controllers
+    assert host_service_state(tmp_path, "docker") == "unknown"
 
 
 def test_cpu_temperature_prefers_cpu_chip_over_hotter_sensors(tmp_path: Path) -> None:

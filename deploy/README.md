@@ -257,8 +257,9 @@ Removing the agent doesn't remove the device from the server. After 15 minutes i
 | `no Tailscale address` | `sudo tailscale up` and join the right tailnet |
 | `cannot reach <server>:9094` (warning) | The server is down, or Tailscale can't reach it (ACLs, wrong tailnet). The agent still runs and sends the saved readings when the server is reachable again. |
 | `image build failed` | The last 25 lines of the build are printed, and the full log is in `~/edgehealth/build.log`. Usually no internet access or DNS. The device must reach Docker Hub, ghcr.io, PyPI and `deb.debian.org`. |
-| `the agent stopped` | The agent's log is printed. A missing CPU temperature sensor or Tailscale address are the usual causes. |
-| `deliveries failed` (warning) | The reading was saved on the device but the server didn't accept it yet. Check the server (1.6). |
+| `the agent stopped` | The agent's log is printed. Usually a malformed setting in `agent.env`. |
+| `could not take a reading` (warning) | The agent runs but skips readings; the reason is printed. A missing CPU temperature sensor or Tailscale address are the usual causes. |
+| `first reading saved but not delivered yet` (warning) | The reading was saved on the device but the server didn't accept it yet. Check the server (1.6). |
 
 ---
 
