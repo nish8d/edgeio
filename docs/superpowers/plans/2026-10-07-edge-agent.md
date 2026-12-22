@@ -1931,7 +1931,7 @@ Both commits are authored by Nishad, with no trailers.
 
 ### Task 8 (manual, with the user): live run on the reference device
 
-Not part of automated execution. It needs the user's SSH session to the device and their go-ahead to start a container on a customer machine.
+Not part of automated execution. It needs the user's SSH session to the device and their go-ahead to start a container on it.
 
 1. On the laptop: `make down && make up-tailnet`. Check `docker compose ps` shows Kafka publishing `<tailscale ip>:9094`.
 2. Ship the image: `docker save edgeio/agent:dev | gzip | ssh DEVICE 'gunzip | docker load'`.

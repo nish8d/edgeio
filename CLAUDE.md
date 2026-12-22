@@ -165,7 +165,7 @@ Pipeline per poll batch:
 
 Plus a periodic **offline sweeper** (every 60 s) that opens `offline` alerts / sets status for devices with `last_seen` older than 15 min, and resolves them when readings resume. Offline alerts open and resolve at wall-clock time, not reading time, because the first reading back may be an old spooled one.
 
-Error handling: DB unavailable → don't commit offsets, back off and retry (never drop data). Poison messages never block the partition — they go to the DLQ. Graceful shutdown on SIGTERM (finish batch, commit, close).
+Error handling: DB unavailable → don't commit offsets, back off and retry (never drop data). Poison messages never block the partition — they go to the DLQ. Graceful shutdown on SIGTERM (finish batch, commit, close). A worker that holds no partitions for `UNASSIGNED_TIMEOUT_SECONDS` (default 180) exits non-zero so `restart: unless-stopped` gives it a fresh consumer (librdkafka can get stuck with none after the broker is replaced). This assumes no more workers than partitions.
 
 ## 8. Database (`db/migrations/`)
 

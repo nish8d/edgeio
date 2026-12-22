@@ -163,7 +163,7 @@ Database migrations run automatically on start-up.
 
 | Symptom | Cause / fix |
 |---|---|
-| Devices report `sent` but nothing appears | Check the worker: `docker compose logs worker`. If the consumer group shows 0 partitions (lag command above), restart it: `docker compose restart worker`. |
+| Devices report `sent` but nothing appears | Check the worker: `docker compose logs worker`. If the consumer group shows 0 partitions (lag command above), the worker restarts itself within about 3 minutes and logs `stopping for restart`; to skip the wait, `docker compose restart worker`. |
 | `9094` not reachable from devices | Started without the Tailscale override, so add `-f docker-compose.tailscale.yml`. Also check `TAILSCALE_IP` in `.env` matches `tailscale ip -4`, and any Tailscale ACLs. |
 | Dashboard unreachable | `DASHBOARD_BIND` must be the server's current Tailscale IP. |
 | After a reboot, `kafka` and `dashboard` show `Exited (255)`; every device goes offline | Docker started before Tailscale had its IP (`docker inspect -f '{{.State.Error}}' edgeio-kafka-1` says `cannot assign requested address`). Apply the `ip_nonlocal_bind` setting from 1.2, then recover with `edgeio-compose up -d --force-recreate kafka dashboard`. Plain `docker start` isn't enough: the failed containers lost their network, so Kafka can't resolve `kafka` and nginx can't find `api`. Devices keep their readings and send them once Kafka is back. |
