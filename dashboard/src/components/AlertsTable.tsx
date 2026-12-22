@@ -33,6 +33,7 @@ export function AlertsTable({
               {showDevice && (
                 <td>
                   <Link to={`/devices/${a.device_id}`}>{a.hostname ?? a.device_id}</Link>
+                  {a.hostname && <div className="muted mono small">{a.device_id}</div>}
                 </td>
               )}
               <td className="mono">{a.rule}</td>

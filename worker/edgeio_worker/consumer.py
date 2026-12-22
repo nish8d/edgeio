@@ -20,6 +20,7 @@ from .dlq import DeliveryTracker, build_dlq_record
 from .lag import consumer_lag
 from .store import process_report, store_batch
 from .sweeper import sweep_offline
+from .watchdog import AssignmentWatchdog, NoPartitionsError
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ def run(settings: WorkerSettings, stop: threading.Event) -> None:
     )
     db = Database.from_url(settings.database_url, stop)
     offline_after = timedelta(seconds=settings.offline_after_seconds)
+    watchdog = AssignmentWatchdog(settings.unassigned_timeout_seconds)
     consumer.subscribe([settings.kafka_topic])
     log.info("worker started", extra={"topic": settings.kafka_topic})
     next_sweep = time.monotonic()
@@ -58,6 +60,7 @@ def run(settings: WorkerSettings, stop: threading.Event) -> None:
                 handle_batch(messages, settings, producer, db, deliveries)
                 # Only after the DB transaction committed: at-least-once delivery.
                 consumer.commit(asynchronous=False)
+            watchdog.check(bool(consumer.assignment()), time.monotonic())
             if time.monotonic() >= next_sweep:
                 # last_seen is only trustworthy once we've caught up with the topic; sweeping
                 # while behind (startup, after an outage) would flag the whole fleet offline.
@@ -70,6 +73,9 @@ def run(settings: WorkerSettings, stop: threading.Event) -> None:
                     next_sweep = time.monotonic() + settings.sweep_interval_seconds
                 else:
                     next_sweep = time.monotonic() + LAG_RECHECK_SECONDS
+    except NoPartitionsError as exc:
+        log.error("stopping for restart", extra={"error": str(exc)})
+        raise
     finally:
         consumer.close()
         producer.flush(10)

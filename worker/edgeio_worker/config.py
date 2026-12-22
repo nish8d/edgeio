@@ -17,4 +17,5 @@ class WorkerSettings(BaseSettings):
     poll_timeout_seconds: float = Field(default=1.0, gt=0)
     offline_after_seconds: int = Field(default=900, gt=0)
     sweep_interval_seconds: float = Field(default=60.0, gt=0)
+    unassigned_timeout_seconds: float = Field(default=180.0, gt=0)
     log_level: str = "INFO"

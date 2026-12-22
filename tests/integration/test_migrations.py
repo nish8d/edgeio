@@ -87,3 +87,12 @@ def test_rollup_backfill_restores_buckets_older_than_the_policy_window(
     for statement in statements(backfill):
         conn.execute(statement)
     assert conn.execute(bucket, (five_hours_ago,)).fetchone() == (1,)
+
+
+def test_last_interface_is_backfilled_from_the_latest_reading(
+    conn: psycopg.Connection, migrations_dir: Path
+) -> None:
+    process_report(conn, sample_report())
+    conn.execute("ALTER TABLE devices DROP COLUMN IF EXISTS last_net_interface")
+    conn.execute((migrations_dir / "0006_last_net_interface.sql").read_text())
+    assert conn.execute("SELECT last_net_interface FROM devices").fetchone() == ("eth0",)

@@ -15,11 +15,11 @@ from edgeio_worker.config import WorkerSettings
 from edgeio_worker.consumer import run
 
 
-def create_topics(bootstrap: str) -> tuple[str, str]:
+def create_topics(bootstrap: str, partitions: int = 3) -> tuple[str, str]:
     suffix = uuid.uuid4().hex[:8]
     topic, dlq = f"device.health.{suffix}", f"device.health.dlq.{suffix}"
     admin = AdminClient({"bootstrap.servers": bootstrap})
-    futures = admin.create_topics([NewTopic(topic, 3, 1), NewTopic(dlq, 1, 1)])
+    futures = admin.create_topics([NewTopic(topic, partitions, 1), NewTopic(dlq, 1, 1)])
     for future in futures.values():
         future.result(timeout=30)
     return topic, dlq
@@ -192,3 +192,41 @@ def test_sweeper_flags_a_silent_device_once_the_worker_has_caught_up(
         worker.join(timeout=30)
     rules = conn.execute("SELECT rule FROM alerts WHERE resolved_at IS NULL").fetchall()
     assert ("offline",) in rules
+
+
+def test_worker_without_partitions_stops_so_it_can_be_restarted(
+    kafka_bootstrap: str, database_url: str
+) -> None:
+    # Two workers share a one-partition topic, so one of them holds nothing. That is the state a
+    # worker is stuck in when it rejoins a replaced broker before the topic exists again.
+    topic, dlq = create_topics(kafka_bootstrap, partitions=1)
+    settings = WorkerSettings(
+        kafka_bootstrap=kafka_bootstrap,
+        kafka_topic=topic,
+        kafka_dlq_topic=dlq,
+        kafka_group_id=f"worker-{uuid.uuid4()}",
+        database_url=database_url,
+        poll_timeout_seconds=0.2,
+        sweep_interval_seconds=3600,
+        unassigned_timeout_seconds=10,
+    )
+    stop = threading.Event()
+    errors: list[Exception] = []
+
+    def work() -> None:
+        try:
+            run(settings, stop)
+        except Exception as exc:
+            errors.append(exc)
+
+    workers = [threading.Thread(target=work, daemon=True) for _ in range(2)]
+    for worker in workers:
+        worker.start()
+    try:
+        wait_for(lambda: bool(errors), timeout=40)
+        assert sum(worker.is_alive() for worker in workers) == 1  # the other keeps consuming
+    finally:
+        stop.set()
+        for worker in workers:
+            worker.join(timeout=30)
+    assert [type(error).__name__ for error in errors] == ["NoPartitionsError"]

@@ -35,3 +35,13 @@ def test_next_report_brings_device_back(conn, report_at) -> None:
     open_count = conn.execute("SELECT count(*) FROM alerts WHERE resolved_at IS NULL").fetchone()
     assert open_count == (0,)
     assert conn.execute("SELECT status FROM devices").fetchone() == ("healthy",)
+
+
+def test_backlog_does_not_resolve_offline_alert_before_it_opened(conn, report_at) -> None:
+    process_report(conn, report_at(0))
+    sweep_offline(conn, report_at(20).timestamp, WINDOW)
+    process_report(conn, report_at(5))  # spooled during the outage, delivered after it
+    alert = conn.execute(
+        "SELECT resolved_at >= opened_at FROM alerts WHERE rule = 'offline'"
+    ).fetchone()
+    assert alert == (True,)

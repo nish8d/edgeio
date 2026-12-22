@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, cast
 
 from psycopg import Connection, sql
@@ -10,7 +10,15 @@ from psycopg.types.json import Jsonb
 
 from edgeio_contracts.models import HealthReport
 
-from .rules import AlertAction, DeviceStatus, Severity, apply_actions, device_status, evaluate
+from .rules import (
+    OFFLINE_RULE,
+    AlertAction,
+    DeviceStatus,
+    Severity,
+    apply_actions,
+    device_status,
+    evaluate,
+)
 from .transform import PreviousCounters, ReadingRow, to_row
 
 _READING_COLUMNS = (
@@ -33,11 +41,12 @@ _UPSERT_DEVICE = """
 INSERT INTO devices (
     device_id, hostname, os, first_seen, last_seen, uptime_seconds, cpu_usage_percent,
     cpu_temperature_c, ram_usage_percent, disk_usage_percent, packet_loss_percent,
-    last_rx_bytes, last_tx_bytes
+    last_net_interface, last_rx_bytes, last_tx_bytes
 ) VALUES (
     %(device_id)s, %(hostname)s, %(os)s, %(ts)s, %(ts)s, %(uptime_seconds)s,
     %(cpu_usage_percent)s, %(cpu_temperature_c)s, %(ram_usage_percent)s,
-    %(disk_usage_percent)s, %(packet_loss_percent)s, %(rx_bytes)s, %(tx_bytes)s
+    %(disk_usage_percent)s, %(packet_loss_percent)s, %(net_interface)s,
+    %(rx_bytes)s, %(tx_bytes)s
 )
 ON CONFLICT (device_id) DO UPDATE SET
     hostname = EXCLUDED.hostname,
@@ -49,6 +58,7 @@ ON CONFLICT (device_id) DO UPDATE SET
     ram_usage_percent = EXCLUDED.ram_usage_percent,
     disk_usage_percent = EXCLUDED.disk_usage_percent,
     packet_loss_percent = EXCLUDED.packet_loss_percent,
+    last_net_interface = EXCLUDED.last_net_interface,
     last_rx_bytes = EXCLUDED.last_rx_bytes,
     last_tx_bytes = EXCLUDED.last_tx_bytes
 """
@@ -86,7 +96,7 @@ def store_batch(conn: Connection[Any], reports: Sequence[HealthReport]) -> None:
 def process_report(conn: Connection[Any], report: HealthReport) -> None:
     device_id = str(report.device_id)
     snapshot = conn.execute(
-        "SELECT last_seen, last_rx_bytes, last_tx_bytes FROM devices "
+        "SELECT last_seen, last_net_interface, last_rx_bytes, last_tx_bytes FROM devices "
         "WHERE device_id = %s FOR UPDATE",
         (device_id,),
     ).fetchone()
@@ -130,7 +140,10 @@ def apply_alert_actions(
                 (device_id, action.rule, action.severity, at, action.value, action.message),
             )
         else:
-            conn.execute(_RESOLVE_ALERT, (at, action.value, device_id, action.rule))
+            # The sweeper opens offline alerts at wall-clock time, so they also end at wall-clock
+            # time: the first reading back may be a spooled one from before the alert opened.
+            resolved_at = datetime.now(UTC) if action.rule == OFFLINE_RULE else at
+            conn.execute(_RESOLVE_ALERT, (resolved_at, action.value, device_id, action.rule))
 
 
 def set_status(conn: Connection[Any], device_id: str, status: DeviceStatus) -> None:

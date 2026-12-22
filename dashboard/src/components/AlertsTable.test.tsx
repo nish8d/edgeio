@@ -26,6 +26,20 @@ describe("AlertsTable", () => {
     expect(within(rows[1]).queryByText("Open")).not.toBeInTheDocument();
   });
 
+  it("shows the Tailscale IP next to the hostname, since hostnames needn't be unique", () => {
+    renderRoute(
+      <AlertsTable
+        alerts={[
+          alert({ id: 1, device_id: "100.64.0.2", hostname: "edge-box" }),
+          alert({ id: 2, device_id: "100.64.0.3", hostname: "edge-box" }),
+        ]}
+      />,
+    );
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0]).getByText("100.64.0.2")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("100.64.0.3")).toBeInTheDocument();
+  });
+
   it("can hide the device column", () => {
     renderRoute(<AlertsTable alerts={[alert()]} showDevice={false} />);
     expect(screen.queryByRole("columnheader", { name: "Device" })).not.toBeInTheDocument();
