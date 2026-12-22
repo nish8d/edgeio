@@ -212,7 +212,9 @@ done
 
 if [[ -z "${tick:-}" ]]; then
     warn "no reading yet; check: docker logs -f $CONTAINER"
-elif docker logs "$CONTAINER" 2>&1 | grep -q 'deliveries failed'; then
+elif skipped="$(docker logs "$CONTAINER" 2>&1 | grep 'skipping reading' | tail -n 1)"; then
+    warn "the agent is running but could not take a reading: $skipped"
+elif grep -q '"sent": 0[,}]' <<<"$tick"; then
     warn "first reading saved but not delivered yet: $tick"
 else
     say "First reading delivered: $tick"

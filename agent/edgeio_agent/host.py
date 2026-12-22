@@ -64,7 +64,7 @@ def tailscale_ipv4(interfaces: Mapping[str, Sequence[str]]) -> IPv4Address | Non
 
 def host_service_state(cgroup_root: Path, unit: str) -> ServiceState:
     """cgroup v2: an active unit has a cgroup with processes; an inactive one has none."""
-    if not cgroup_root.is_dir():
+    if not (cgroup_root / "cgroup.controllers").is_file():  # not mounted, or cgroup v1
         return "unknown"
     procs = _read(cgroup_root / "system.slice" / f"{unit}.service" / "cgroup.procs")
     return "running" if procs else "stopped"
