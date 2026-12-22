@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>edgeio demo</title>
+  <meta name="description" content="A simulation of a health monitoring platform for edge devices. Break a device and watch the alert travel through the pipeline.">
+  <link rel="canonical" href="https://nish8d.github.io/edgeio/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#080b08">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nish8d.github.io/edgeio/">
+  <meta property="og:title" content="edgeio demo: break a device and watch the alert">
+  <meta property="og:description" content="A pixel-art simulation of a health monitoring platform for edge devices.">
+  <meta property="og:image" content="https://nish8d.github.io/edgeio/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="assets/fonts/jbm-400.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Same origin as the portfolio, so a theme picked there applies here too.
+    try {
+      var th = localStorage.getItem('theme');
+      if (/^(green|amber|dracula|mono)$/.test(th)) document.documentElement.dataset.theme = th;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p class="shell"><span class="prompt">nishad@portfolio:~$</span> ./edgeio --demo</p>
+    <h1>edgeio</h1>
+    <p>A platform that watches over a fleet of edge devices: it collects their health reports, stores them, and raises an alert when something is wrong.</p>
+    <p class="notice"><strong>This is a simulation.</strong> No real devices are connected. For the version that runs on real edge devices, see <a href="https://github.com/nish8d/edgeio">edgeio on GitHub</a>.</p>
+
+    <section id="simulation" aria-label="Simulation">
+      <noscript><p>The interactive scene needs JavaScript. The rest of the page works without it.</p></noscript>
+      <div id="interactive" hidden>
+        <p id="caption" aria-live="off"></p>
+        <div class="scene-wrap">
+          <div id="scene">
+            <canvas id="canvas" role="img" aria-label="Simulation: devices send health reports to Kafka, a worker checks them and stores them in a database, and a status board shows all fifty devices. Broken messages go to a dead-letter queue."></canvas>
+            <p id="crowd-label" class="label left">+45 more</p>
+            <p id="kafka-label" class="label">Kafka<br><span class="sub">queue</span></p>
+            <p id="worker-label" class="label">worker<br><span class="sub">checks, alerts</span></p>
+            <p id="db-label" class="label">database<br><span class="sub">history</span></p>
+            <p id="board-label" class="label">status board<br><span id="board-count"></span></p>
+            <p id="dlq-label" class="label">dead-letter queue<br><span id="dlq-count"></span></p>
+          </div>
+        </div>
+        <p class="controls" role="group" aria-label="Break the selected device">
+          <span class="target">Break <strong id="target"></strong>:</span>
+          <button type="button" class="cmd" data-fault="overheat">overheat</button>
+          <button type="button" class="cmd" data-fault="offline">go offline</button>
+          <button type="button" class="cmd" data-fault="service">crash a service</button>
+          <button type="button" class="cmd" data-fault="bad">send bad message</button>
+          <button type="button" class="cmd" id="play">pause</button>
+        </p>
+        <div id="log" role="group" aria-label="Events"></div>
+        <p class="dim small">Pick a device on the left, then break it. One second here is one minute for the devices, which report every 5 minutes. The alert rules are the platform's own.</p>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2>What you're looking at</h2>
+      <ul>
+        <li>Each device sends a small health report: temperature, memory, disk, network and the state of its services.</li>
+        <li>Kafka holds the reports in a queue, so none are lost if the worker is busy or restarting.</li>
+        <li>The worker checks every report against a strict format. A broken one goes to the dead-letter queue with the reason, and never reaches the database.</li>
+        <li>Good reports are stored, and the alert rules run on them. An alert stays open until the value is clearly back to normal, so it doesn't flicker.</li>
+        <li>A device that stays silent for 15 minutes is marked offline. Its next report brings it back.</li>
+      </ul>
+    </section>
+
+    <section id="repos">
+      <h2>Two versions</h2>
+      <dl>
+        <div><dt><a href="https://github.com/nish8d/edgeio/tree/simulation">simulation branch</a></dt><dd>This one. 50 simulated devices and the whole platform, running on one computer with Docker.</dd></div>
+        <div><dt><a href="https://github.com/nish8d/edgeio">main branch</a></dt><dd>The actual project, for real edge devices. A small agent on each device reports to a central server.</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer id="statusbar">
+    <span class="sb-session">[edgeio]</span>
+    <nav aria-label="Links">
+      <a href="https://nish8d.github.io/"><i>0:</i>portfolio</a>
+      <a href="#simulation"><i>1:</i>demo</a>
+      <a href="https://github.com/nish8d/edgeio/tree/simulation" title="The simulation: this page's code"><i>2:</i>simulation</a>
+      <a href="https://github.com/nish8d/edgeio" title="The version for real edge devices"><i>3:</i>edgeio</a>
+    </nav>
+  </footer>
+  <script src="js/sim.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,799 @@
+{
+  "bad": [
+    {
+      "error": "system.cpu_usage_percent: Input should be less than or equal to 100",
+      "kind": "cpu_out_of_range",
+      "stage": "schema"
+    },
+    {
+      "error": "device_id: Value error, device_id 192.168.1.50 is not a Tailscale address (100.64.0.0/10)",
+      "kind": "non_tailscale_device_id",
+      "stage": "schema"
+    },
+    {
+      "error": "disk: Field required",
+      "kind": "missing_disk",
+      "stage": "schema"
+    },
+    {
+      "error": "system.uptime_seconds: Input should be a valid integer",
+      "kind": "wrong_type",
+      "stage": "schema"
+    },
+    {
+      "error": "<root>: Invalid JSON: EOF while parsing a string at line 1 column 40",
+      "kind": "truncated_json",
+      "stage": "decode"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "cpu_temp_high",
+      "open": {},
+      "steps": [
+        {
+          "actions": [],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 75
+          },
+          "status": "healthy"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "CPU temperature at 76\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": "warning",
+              "value": 76.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 76
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "CPU temperature at 85\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": "warning",
+              "value": 85.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 85
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "CPU temperature at 86\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": "critical",
+              "value": 86.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 86
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "CPU temperature at 72.5\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": "critical",
+              "value": 72.5
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 72.5
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "CPU temperature at 70\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": null,
+              "value": 70.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 70
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "disk_usage_high",
+      "open": {},
+      "steps": [
+        {
+          "actions": [],
+          "reading": {
+            "disk": 85,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Disk usage at 86%",
+              "rule": "disk_usage_high",
+              "severity": "warning",
+              "value": 86.0
+            }
+          ],
+          "reading": {
+            "disk": 86,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Disk usage at 95%",
+              "rule": "disk_usage_high",
+              "severity": "warning",
+              "value": 95.0
+            }
+          ],
+          "reading": {
+            "disk": 95,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Disk usage at 96%",
+              "rule": "disk_usage_high",
+              "severity": "critical",
+              "value": 96.0
+            }
+          ],
+          "reading": {
+            "disk": 96,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Disk usage at 82.5%",
+              "rule": "disk_usage_high",
+              "severity": "critical",
+              "value": 82.5
+            }
+          ],
+          "reading": {
+            "disk": 82.5,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "Disk usage at 80%",
+              "rule": "disk_usage_high",
+              "severity": null,
+              "value": 80.0
+            }
+          ],
+          "reading": {
+            "disk": 80,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "ram_usage_high",
+      "open": {},
+      "steps": [
+        {
+          "actions": [],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 90,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "RAM usage at 91%",
+              "rule": "ram_usage_high",
+              "severity": "warning",
+              "value": 91.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 91,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "RAM usage at 87.5%",
+              "rule": "ram_usage_high",
+              "severity": "warning",
+              "value": 87.5
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 87.5,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "RAM usage at 85%",
+              "rule": "ram_usage_high",
+              "severity": null,
+              "value": 85.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 85,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "packet_loss_high",
+      "open": {},
+      "steps": [
+        {
+          "actions": [],
+          "reading": {
+            "disk": 50,
+            "loss": 2,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Packet loss at 3%",
+              "rule": "packet_loss_high",
+              "severity": "warning",
+              "value": 3.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 3,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Packet loss at 10%",
+              "rule": "packet_loss_high",
+              "severity": "warning",
+              "value": 10.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 10,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Packet loss at 11%",
+              "rule": "packet_loss_high",
+              "severity": "critical",
+              "value": 11.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 11,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Packet loss at 1.5%",
+              "rule": "packet_loss_high",
+              "severity": "critical",
+              "value": 1.5
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 1.5,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "Packet loss at 1%",
+              "rule": "packet_loss_high",
+              "severity": null,
+              "value": 1.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 1,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "containers_stopped",
+      "open": {},
+      "steps": [
+        {
+          "actions": [],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Stopped containers at 1",
+              "rule": "containers_stopped",
+              "severity": "warning",
+              "value": 1
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 1,
+            "temp": 55
+          },
+          "status": "warning"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "Stopped containers at 0",
+              "rule": "containers_stopped",
+              "severity": null,
+              "value": 0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "service_down",
+      "open": {},
+      "steps": [
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Services not running: edge_streamer",
+              "rule": "service_down",
+              "severity": "critical",
+              "value": 1.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "failed",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "Services not running: docker, edge_streamer",
+              "rule": "service_down",
+              "severity": "critical",
+              "value": 2.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "stopped",
+              "edge_streamer": "failed",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "",
+              "rule": "service_down",
+              "severity": null,
+              "value": 0.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "back from offline",
+      "open": {
+        "offline": "critical"
+      },
+      "steps": [
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "Device reporting again",
+              "rule": "offline",
+              "severity": null,
+              "value": null
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "running",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 55
+          },
+          "status": "healthy"
+        }
+      ]
+    },
+    {
+      "name": "heat and a failed service",
+      "open": {},
+      "steps": [
+        {
+          "actions": [
+            {
+              "kind": "upsert",
+              "message": "CPU temperature at 91\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": "critical",
+              "value": 91.0
+            },
+            {
+              "kind": "upsert",
+              "message": "Services not running: edge_streamer",
+              "rule": "service_down",
+              "severity": "critical",
+              "value": 1.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "failed",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 91
+          },
+          "status": "critical"
+        },
+        {
+          "actions": [
+            {
+              "kind": "resolve",
+              "message": "CPU temperature at 60\u00b0C",
+              "rule": "cpu_temp_high",
+              "severity": null,
+              "value": 60.0
+            },
+            {
+              "kind": "upsert",
+              "message": "Services not running: edge_streamer",
+              "rule": "service_down",
+              "severity": "critical",
+              "value": 1.0
+            }
+          ],
+          "reading": {
+            "disk": 50,
+            "loss": 0,
+            "ram": 50,
+            "services": {
+              "docker": "running",
+              "edge_streamer": "failed",
+              "postgresql": "running"
+            },
+            "stopped": 0,
+            "temp": 60
+          },
+          "status": "critical"
+        }
+      ]
+    }
+  ]
+}
