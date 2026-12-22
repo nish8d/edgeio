@@ -17,7 +17,7 @@ Edge agents ──Tailscale, every 5 min──▶ Kafka (device.health)
                                    REST API ──▶ Dashboard
 ```
 
-The device → Kafka message contract is the most important interface in the repo. It's strict and versioned, and nothing downstream depends on how a device produces it. The original portfolio version, built against a 50-device simulator, lives in [edgeiosim](https://github.com/nish8d/edgeiosim).
+The device → Kafka message contract is the most important interface in the repo. It's strict and versioned, and nothing downstream depends on how a device produces it. To see it without any devices, try the [interactive demo](https://nish8d.github.io/edgeio/), or run it with 50 simulated devices from the [`simulation` branch](https://github.com/nish8d/edgeio/tree/simulation).
 
 ## Features
 
